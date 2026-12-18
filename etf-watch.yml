@@ -1,0 +1,46 @@
+name: ETF 预警
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "手动运行的内容"
+        type: choice
+        options:
+          - test-push
+          - watch
+        default: test-push
+
+permissions:
+  contents: read
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: 运行
+        env:
+          BARK_KEY: ${{ secrets.BARK_KEY }}
+          TASK: ${{ github.event.inputs.task || 'watch' }}
+          PYTHONUNBUFFERED: "1"
+        run: |
+          if [ "$TASK" = "test-push" ]; then
+            python flashai_etf_v2.py --test-push
+          else
+            python flashai_etf_v2.py --codes 588000 159915 510210 --watch --push
+          fi
